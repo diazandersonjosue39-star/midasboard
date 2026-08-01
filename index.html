@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-10">
+
+  <!-- Encabezado -->
+  <header class="bg-indigo-600 text-white p-4 shadow-md sticky top-0 z-10">
+    <h1 class="text-xl font-bold text-center">Mi Dashboard Diario</h1>
+    <!-- Selector de fecha -->
+    <div class="mt-2 flex justify-center">
+      <input type="date" id="fechaFiltro" onchange="cargarDatos()" class="bg-indigo-700 text-white text-sm rounded px-3 py-1 focus:outline-none">
+    </div>
+  </header>
+
+  <!-- Pestañas -->
+  <div class="flex justify-center border-b bg-white shadow-sm mb-4">
+    <button id="btnFinanzas" onclick="mostrarSeccion('finanzas')" class="w-1/2 py-3 text-center font-bold border-b-2 border-indigo-600 text-indigo-600">💰 Finanzas</button>
+    <button id="btnTareas" onclick="mostrarSeccion('tareas')" class="w-1/2 py-3 text-center font-bold text-gray-500 border-b-2 border-transparent">📝 Tareas</button>
+  </div>
+
+  <main class="max-w-md mx-auto px-4">
+
+    <!-- SECCIÓN DE FINANZAS -->
+    <section id="seccionFinanzas">
+      <!-- Tarjetas de Resumen -->
+      <div class="grid grid-cols-4 gap-1.5 mb-4 text-center">
+        <div class="bg-white p-2 rounded-lg shadow-sm border">
+          <p class="text-[10px] text-emerald-600 font-semibold">Ingresos</p>
+          <p id="totalIngresos" class="text-xs font-bold text-emerald-600">$0.00</p>
+        </div>
+        <div class="bg-white p-2 rounded-lg shadow-sm border">
+          <p class="text-[10px] text-rose-600 font-semibold">Gastos/Prest.</p>
+          <p id="totalGastos" class="text-xs font-bold text-rose-600">$0.00</p>
+        </div>
+        <div class="bg-white p-2 rounded-lg shadow-sm border">
+          <p class="text-[10px] text-amber-600 font-semibold">Por Cobrar</p>
+          <p id="totalPrestado" class="text-xs font-bold text-amber-600">$0.00</p>
+        </div>
+        <div class="bg-white p-2 rounded-lg shadow-sm border">
+          <p class="text-[10px] text-indigo-600 font-semibold">Balance</p>
+          <p id="totalBalance" class="text-xs font-bold text-indigo-600">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Formulario para agregar movimiento -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border mb-4">
+        <h3 class="font-bold text-sm mb-3">Agregar Transacción</h3>
+        <div class="space-y-3">
+          <div class="flex gap-2">
+            <select id="tipoTransaccion" onchange="evaluarTipoTransaccion()" class="w-1/2 bg-slate-50 border text-sm rounded-lg p-2.5">
+              <option value="gasto">Gasto (-)</option>
+              <option value="ingreso">Ingreso (+)</option>
+              <option value="prestamo">Prestado (-)</option>
+            </select>
+            <input type="number" id="montoTransaccion" placeholder="Monto ($)" class="w-1/2 bg-slate-50 border text-sm rounded-lg p-2.5">
+          </div>
+
+          <input type="text" id="conceptoTransaccion" placeholder="Concepto (ej. Almuerzo)" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5">
+
+          <!-- Campos extras dinámicos para Préstamos -->
+          <div id="camposPrestamo" class="hidden space-y-3 pt-1 border-t">
+            <div>
+              <label class="text-xs text-gray-500 font-medium">¿A quién se lo prestaste?</label>
+              <input type="text" id="personaPrestamo" placeholder="Nombre de la persona" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 font-medium">¿Qué día te pagará?</label>
+              <input type="date" id="fechaPagoPrestamo" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
+            </div>
+          </div>
+
+          <button onclick="agregarTransaccion()" class="w-full bg-indigo-600 text-white font-medium rounded-lg text-sm px-5 py-2.5 hover:bg-indigo-700">Registrar</button>
+        </div>
+      </div>
+
+      <!-- Lista de Movimientos -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border mb-4">
+        <h3 class="font-bold text-sm mb-3">Movimientos del Día</h3>
+        <ul id="listaTransacciones" class="divide-y divide-slate-100"></ul>
+      </div>
+
+      <!-- Lista de Préstamos Pendientes -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border">
+        <h3 class="font-bold text-sm mb-3 text-amber-700">🤝 Préstamos Pendientes de Cobro</h3>
+        <ul id="listaPrestamos" class="divide-y divide-slate-100"></ul>
+      </div>
+    </section>
+
+    <!-- SECCIÓN DE TAREAS -->
+    <section id="seccionTareas" class="hidden">
+      <div class="bg-white p-4 rounded-xl shadow-sm border mb-4">
+        <h3 class="font-bold text-sm mb-3">Nueva Tarea</h3>
+        <div class="flex gap-2">
+          <input type="text" id="textoTarea" placeholder="Escribe tu tarea aquí..." class="w-full bg-slate-50 border text-sm rounded-lg p-2.5">
+          <button onclick="agregarTarea()" class="bg-indigo-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700">Añadir</button>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border">
+        <h3 class="font-bold text-sm mb-3">Lista de Tareas</h3>
+        <ul id="listaTareas" class="divide-y divide-slate-100"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let transacciones = JSON.parse(localStorage.getItem('transacciones')) || [];
+    let tareas = JSON.parse(localStorage.getItem('tareas')) || [];
+
+    document.getElementById('fechaFiltro').valueAsDate = new Date();
+
+    function mostrarSeccion(seccion) {
+      const finanzas = document.getElementById('seccionFinanzas');
+      const tareasSec = document.getElementById('seccionTareas');
+      const btnFinanzas = document.getElementById('btnFinanzas');
+      const btnTareas = document.getElementById('btnTareas');
+
+      if (seccion === 'finanzas') {
+        finanzas.classList.remove('hidden');
+        tareasSec.classList.add('hidden');
+        btnFinanzas.className = "w-1/2 py-3 text-center font-bold border-b-2 border-indigo-600 text-indigo-600";
+        btnTareas.className = "w-1/2 py-3 text-center font-bold text-gray-500 border-b-2 border-transparent";
+      } else {
+        finanzas.classList.add('hidden');
+        tareasSec.classList.remove('hidden');
+        btnTareas.className = "w-1/2 py-3 text-center font-bold border-b-2 border-indigo-600 text-indigo-600";
+        btnFinanzas.className = "w-1/2 py-3 text-center font-bold text-gray-500 border-b-2 border-transparent";
+      }
+    }
+
+    function evaluarTipoTransaccion() {
+      const tipo = document.getElementById('tipoTransaccion').value;
+      const camposPrestamo = document.getElementById('camposPrestamo');
+      if (tipo === 'prestamo') {
+        camposPrestamo.classList.remove('hidden');
+      } else {
+        camposPrestamo.classList.add('hidden');
+      }
+    }
+
+    // --- FINANZAS ---
+    function agregarTransaccion() {
+      const tipo = document.getElementById('tipoTransaccion').value;
+      const monto = parseFloat(document.getElementById('montoTransaccion').value);
+      const concepto = document.getElementById('conceptoTransaccion').value.trim();
+      const fecha = document.getElementById('fechaFiltro').value;
+
+      if (!monto || !concepto || monto <= 0) {
+        alert('Por favor ingresa un monto válido y un concepto.');
+        return;
+      }
+
+      let persona = '';
+      let fechaPago = '';
+
+      if (tipo === 'prestamo') {
+        persona = document.getElementById('personaPrestamo').value.trim();
+        fechaPago = document.getElementById('fechaPagoPrestamo').value;
+
+        if (!persona || !fechaPago) {
+          alert('Por favor completa el nombre de la persona y la fecha de pago.');
+          return;
+        }
+      }
+
+      const nuevaTransaccion = {
+        id: Date.now(),
+        tipo,
+        monto,
+        concepto,
+        fecha,
+        persona,
+        fechaPago,
+        cobrado: false
+      };
+
+      transacciones.push(nuevaTransaccion);
+      localStorage.setItem('transacciones', JSON.stringify(transacciones));
+
+      document.getElementById('montoTransaccion').value = '';
+      document.getElementById('conceptoTransaccion').value = '';
+      document.getElementById('personaPrestamo').value = '';
+      document.getElementById('fechaPagoPrestamo').value = '';
+
+      cargarDatos();
+    }
+
+    function cobrarPrestamo(id) {
+      const fechaActual = document.getElementById('fechaFiltro').value;
+
+      // Marcar préstamo como cobrado
+      transacciones = transacciones.map(t => {
+        if (t.id === id) {
+          return { ...t, cobrado: true };
+        }
+        return t;
+      });
+
+      // Crear automáticamente un ingreso en el día seleccionado
+      const prestamoCobrado = transacciones.find(t => t.id === id);
+      const ingresoPorCobro = {
+        id: Date.now(),
+        tipo: 'ingreso',
+        monto: prestamoCobrado.monto,
+        concepto: `Cobro de préstamo: ${prestamoCobrado.persona}`,
+        fecha: fechaActual
+      };
+
+      transacciones.push(ingresoPorCobro);
+      localStorage.setItem('transacciones', JSON.stringify(transacciones));
+      cargarDatos();
+    }
+
+    function eliminarTransaccion(id) {
+      transacciones = transacciones.filter(t => t.id !== id);
+      localStorage.setItem('transacciones', JSON.stringify(transacciones));
+      cargarDatos();
+    }
+
+    // --- TAREAS ---
+    function agregarTarea() {
+      const texto = document.getElementById('textoTarea').value.trim();
+      const fecha = document.getElementById('fechaFiltro').value;
+
+      if (!texto) return;
+
+      const nuevaTarea = {
+        id: Date.now(),
+        texto,
+        completada: false,
+        fecha
+      };
+
+      tareas.push(nuevaTarea);
+      localStorage.setItem('tareas', JSON.stringify(tareas));
+
+      document.getElementById('textoTarea').value = '';
+      cargarDatos();
+    }
+
+    function toggleTarea(id) {
+      tareas = tareas.map(t => t.id === id ? { ...t, completada: !t.completada } : t);
+      localStorage.setItem('tareas', JSON.stringify(tareas));
+      cargarDatos();
+    }
+
+    function eliminarTarea(id) {
+      tareas = tareas.filter(t => t.id !== id);
+      localStorage.setItem('tareas', JSON.stringify(tareas));
+      cargarDatos();
+    }
+
+    // --- CARGAR Y FILTRAR ---
+    function cargarDatos() {
+      const fechaSeleccionada = document.getElementById('fechaFiltro').value;
+
+      // 1. Renderizar Finanzas del Día
+      const transaccionesDelDia = transacciones.filter(t => t.fecha === fechaSeleccionada);
+      const listaTransacciones = document.getElementById('listaTransacciones');
+      listaTransacciones.innerHTML = '';
+
+      let ingresos = 0;
+      let gastos = 0;
+
+      if (transaccionesDelDia.length === 0) {
+        listaTransacciones.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No hay registros para este día.</p>';
+      } else {
+        transaccionesDelDia.forEach(t => {
+          if (t.tipo === 'ingreso') ingresos += t.monto;
+          // Tanto Gastos como Préstamos restan dinero del día
+          if (t.tipo === 'gasto' || t.tipo === 'prestamo') gastos += t.monto;
+
+          let badgeColor = 'text-emerald-500';
+          let signo = '+';
+          if (t.tipo === 'gasto') { badgeColor = 'text-rose-500'; signo = '-'; }
+          if (t.tipo === 'prestamo') { badgeColor = 'text-amber-500'; signo = '-🤝 '; }
+
+          const li = document.createElement('li');
+          li.className = "flex justify-between items-center py-2 text-sm";
+          li.innerHTML = `
+            <div>
+              <p class="font-medium">${t.concepto} ${t.persona ? `<span class="text-xs text-gray-500">(${t.persona})</span>` : ''}</p>
+              <span class="text-xs ${badgeColor} font-semibold">
+                ${signo}$${t.monto.toFixed(2)}
+              </span>
+            </div>
+            <button onclick="eliminarTransaccion(${t.id})" class="text-gray-400 hover:text-rose-500 text-xs">❌</button>
+          `;
+          listaTransacciones.appendChild(li);
+        });
+      }
+
+      // 2. Renderizar Préstamos Pendientes de Cobro
+      const prestamosPendientes = transacciones.filter(t => t.tipo === 'prestamo' && !t.cobrado);
+      const listaPrestamos = document.getElementById('listaPrestamos');
+      listaPrestamos.innerHTML = '';
+
+      let totalPrestadoGlobal = 0;
+
+      if (prestamosPendientes.length === 0) {
+        listaPrestamos.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">No tienes dinero pendiente por cobrar.</p>';
+      } else {
+        prestamosPendientes.forEach(p => {
+          totalPrestadoGlobal += p.monto;
+          const li = document.createElement('li');
+          li.className = "flex justify-between items-center py-2 text-sm";
+          li.innerHTML = `
+            <div>
+              <p class="font-bold text-slate-800">${p.persona} - <span class="text-amber-600">$${p.monto.toFixed(2)}</span></p>
+              <p class="text-[11px] text-gray-500">Paga el: <span class="font-medium text-slate-700">${p.fechaPago}</span> (${p.concepto})</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="cobrarPrestamo(${p.id})" class="bg-emerald-100 text-emerald-700 hover:bg-emerald-200 text-xs px-2 py-1 rounded font-semibold">✓ Cobrado</button>
+              <button onclick="eliminarTransaccion(${p.id})" class="text-gray-400 hover:text-rose-500 text-xs">❌</button>
+            </div>
+          `;
+          listaPrestamos.appendChild(li);
+        });
+      }
+
+      // Totales
+      document.getElementById('totalIngresos').textContent = `$${ingresos.toFixed(2)}`;
+      document.getElementById('totalGastos').textContent = `$${gastos.toFixed(2)}`;
+      document.getElementById('totalPrestado').textContent = `$${totalPrestadoGlobal.toFixed(2)}`;
+      
+      const balance = ingresos - gastos;
+      const elBalance = document.getElementById('totalBalance');
+      elBalance.textContent = `$${balance.toFixed(2)}`;
+      elBalance.className = `text-xs font-bold ${balance >= 0 ? 'text-indigo-600' : 'text-rose-600'}`;
+
+      // 3. Renderizar Tareas
+      const tareasDelDia = tareas.filter(t => t.fecha === fechaSeleccionada);
+      const listaTareas = document.getElementById('listaTareas');
+      listaTareas.innerHTML = '';
+
+      if (tareasDelDia.length === 0) {
+        listaTareas.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No hay tareas creadas para este día.</p>';
+      } else {
+        tareasDelDia.forEach(t => {
+          const li = document.createElement('li');
+          li.className = "flex justify-between items-center py-2 text-sm";
+          li.innerHTML = `
+            <div class="flex items-center gap-2 cursor-pointer" onclick="toggleTarea(${t.id})">
+              <input type="checkbox" ${t.completada ? 'checked' : ''} class="rounded border-gray-300 text-indigo-600">
+              <span class="${t.completada ? 'line-through text-gray-400' : ''}">${t.texto}</span>
+            </div>
+            <button onclick="eliminarTarea(${t.id})" class="text-gray-400 hover:text-rose-500 text-xs">❌</button>
+          `;
+          listaTareas.appendChild(li);
+        });
+      }
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
