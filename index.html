@@ -29,21 +29,25 @@
     <!-- SECCIÓN DE FINANZAS -->
     <section id="seccionFinanzas">
       <!-- Tarjetas de Resumen -->
-      <div class="grid grid-cols-4 gap-1.5 mb-4 text-center">
+      <div class="grid grid-cols-5 gap-1 mb-4 text-center">
         <div class="bg-white p-2 rounded-lg shadow-sm border">
-          <p class="text-[10px] text-emerald-600 font-semibold">Ingresos</p>
+          <p class="text-[9px] text-emerald-600 font-semibold">Ingresos</p>
           <p id="totalIngresos" class="text-xs font-bold text-emerald-600">$0.00</p>
         </div>
         <div class="bg-white p-2 rounded-lg shadow-sm border">
-          <p class="text-[10px] text-rose-600 font-semibold">Gastos/Prest.</p>
+          <p class="text-[9px] text-rose-600 font-semibold">Gastos/Prest.</p>
           <p id="totalGastos" class="text-xs font-bold text-rose-600">$0.00</p>
         </div>
         <div class="bg-white p-2 rounded-lg shadow-sm border">
-          <p class="text-[10px] text-amber-600 font-semibold">Por Cobrar</p>
+          <p class="text-[9px] text-amber-600 font-semibold">Por Cobrar</p>
           <p id="totalPrestado" class="text-xs font-bold text-amber-600">$0.00</p>
         </div>
         <div class="bg-white p-2 rounded-lg shadow-sm border">
-          <p class="text-[10px] text-indigo-600 font-semibold">Balance</p>
+          <p class="text-[9px] text-purple-600 font-semibold">Por Pagar</p>
+          <p id="totalDeudas" class="text-xs font-bold text-purple-600">$0.00</p>
+        </div>
+        <div class="bg-white p-2 rounded-lg shadow-sm border">
+          <p class="text-[9px] text-indigo-600 font-semibold">Balance</p>
           <p id="totalBalance" class="text-xs font-bold text-indigo-600">$0.00</p>
         </div>
       </div>
@@ -56,22 +60,23 @@
             <select id="tipoTransaccion" onchange="evaluarTipoTransaccion()" class="w-1/2 bg-slate-50 border text-sm rounded-lg p-2.5">
               <option value="gasto">Gasto (-)</option>
               <option value="ingreso">Ingreso (+)</option>
-              <option value="prestamo">Prestado (-)</option>
+              <option value="prestamo">Prestado (🤝)</option>
+              <option value="deuda">Deuda debo (💸)</option>
             </select>
             <input type="number" id="montoTransaccion" placeholder="Monto ($)" class="w-1/2 bg-slate-50 border text-sm rounded-lg p-2.5">
           </div>
 
           <input type="text" id="conceptoTransaccion" placeholder="Concepto (ej. Almuerzo)" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5">
 
-          <!-- Campos extras dinámicos para Préstamos -->
-          <div id="camposPrestamo" class="hidden space-y-3 pt-1 border-t">
+          <!-- Campos extras dinámicos para Préstamos / Deudas -->
+          <div id="camposExtra" class="hidden space-y-3 pt-1 border-t">
             <div>
-              <label class="text-xs text-gray-500 font-medium">¿A quién se lo prestaste?</label>
-              <input type="text" id="personaPrestamo" placeholder="Nombre de la persona" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
+              <label id="lblPersona" class="text-xs text-gray-500 font-medium">¿A quién?</label>
+              <input type="text" id="personaContacto" placeholder="Nombre de la persona o entidad" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
             </div>
             <div>
-              <label class="text-xs text-gray-500 font-medium">¿Qué día te pagará?</label>
-              <input type="date" id="fechaPagoPrestamo" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
+              <label id="lblFechaLimite" class="text-xs text-gray-500 font-medium">¿Fecha límite?</label>
+              <input type="date" id="fechaLimite" class="w-full bg-slate-50 border text-sm rounded-lg p-2.5 mt-1">
             </div>
           </div>
 
@@ -79,16 +84,22 @@
         </div>
       </div>
 
-      <!-- Lista de Movimientos -->
+      <!-- Lista de Movimientos del Día -->
       <div class="bg-white p-4 rounded-xl shadow-sm border mb-4">
         <h3 class="font-bold text-sm mb-3">Movimientos del Día</h3>
         <ul id="listaTransacciones" class="divide-y divide-slate-100"></ul>
       </div>
 
-      <!-- Lista de Préstamos Pendientes -->
-      <div class="bg-white p-4 rounded-xl shadow-sm border">
-        <h3 class="font-bold text-sm mb-3 text-amber-700">🤝 Préstamos Pendientes de Cobro</h3>
+      <!-- Lista de Préstamos Pendientes de Cobro -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border mb-4">
+        <h3 class="font-bold text-sm mb-3 text-amber-700">🤝 Préstamos Por Cobrar (Le debes cobrar)</h3>
         <ul id="listaPrestamos" class="divide-y divide-slate-100"></ul>
+      </div>
+
+      <!-- Lista de Deudas Pendientes de Pago -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border">
+        <h3 class="font-bold text-sm mb-3 text-purple-700">💸 Mis Deudas Por Pagar (Debes pagar)</h3>
+        <ul id="listaDeudas" class="divide-y divide-slate-100"></ul>
       </div>
     </section>
 
@@ -137,11 +148,21 @@
 
     function evaluarTipoTransaccion() {
       const tipo = document.getElementById('tipoTransaccion').value;
-      const camposPrestamo = document.getElementById('camposPrestamo');
-      if (tipo === 'prestamo') {
-        camposPrestamo.classList.remove('hidden');
+      const camposExtra = document.getElementById('camposExtra');
+      const lblPersona = document.getElementById('lblPersona');
+      const lblFechaLimite = document.getElementById('lblFechaLimite');
+
+      if (tipo === 'prestamo' || tipo === 'deuda') {
+        camposExtra.classList.remove('hidden');
+        if (tipo === 'prestamo') {
+          lblPersona.textContent = "¿A quién se lo prestaste?";
+          lblFechaLimite.textContent = "¿Qué día te pagará?";
+        } else {
+          lblPersona.textContent = "¿A quién le debes?";
+          lblFechaLimite.textContent = "¿Qué día le pagarás?";
+        }
       } else {
-        camposPrestamo.classList.add('hidden');
+        camposExtra.classList.add('hidden');
       }
     }
 
@@ -160,12 +181,12 @@
       let persona = '';
       let fechaPago = '';
 
-      if (tipo === 'prestamo') {
-        persona = document.getElementById('personaPrestamo').value.trim();
-        fechaPago = document.getElementById('fechaPagoPrestamo').value;
+      if (tipo === 'prestamo' || tipo === 'deuda') {
+        persona = document.getElementById('personaContacto').value.trim();
+        fechaPago = document.getElementById('fechaLimite').value;
 
         if (!persona || !fechaPago) {
-          alert('Por favor completa el nombre de la persona y la fecha de pago.');
+          alert('Por favor completa el nombre de la persona y la fecha.');
           return;
         }
       }
@@ -178,7 +199,7 @@
         fecha,
         persona,
         fechaPago,
-        cobrado: false
+        resuelto: false
       };
 
       transacciones.push(nuevaTransaccion);
@@ -186,8 +207,8 @@
 
       document.getElementById('montoTransaccion').value = '';
       document.getElementById('conceptoTransaccion').value = '';
-      document.getElementById('personaPrestamo').value = '';
-      document.getElementById('fechaPagoPrestamo').value = '';
+      document.getElementById('personaContacto').value = '';
+      document.getElementById('fechaLimite').value = '';
 
       cargarDatos();
     }
@@ -195,15 +216,8 @@
     function cobrarPrestamo(id) {
       const fechaActual = document.getElementById('fechaFiltro').value;
 
-      // Marcar préstamo como cobrado
-      transacciones = transacciones.map(t => {
-        if (t.id === id) {
-          return { ...t, cobrado: true };
-        }
-        return t;
-      });
+      transacciones = transacciones.map(t => t.id === id ? { ...t, resuelto: true } : t);
 
-      // Crear automáticamente un ingreso en el día seleccionado
       const prestamoCobrado = transacciones.find(t => t.id === id);
       const ingresoPorCobro = {
         id: Date.now(),
@@ -214,6 +228,25 @@
       };
 
       transacciones.push(ingresoPorCobro);
+      localStorage.setItem('transacciones', JSON.stringify(transacciones));
+      cargarDatos();
+    }
+
+    function pagarDeuda(id) {
+      const fechaActual = document.getElementById('fechaFiltro').value;
+
+      transacciones = transacciones.map(t => t.id === id ? { ...t, resuelto: true } : t);
+
+      const deudaPagada = transacciones.find(t => t.id === id);
+      const gastoPorPago = {
+        id: Date.now(),
+        tipo: 'gasto',
+        monto: deudaPagada.monto,
+        concepto: `Pago de deuda a: ${deudaPagada.persona}`,
+        fecha: fechaActual
+      };
+
+      transacciones.push(gastoPorPago);
       localStorage.setItem('transacciones', JSON.stringify(transacciones));
       cargarDatos();
     }
@@ -257,30 +290,46 @@
       cargarDatos();
     }
 
-    // --- CARGAR Y FILTRAR ---
+    // --- CÁLCULO DE BALANCE ACUMULADO Y RENDERIZADO ---
+    function calcularBalanceAcumulado(fechaLimite) {
+      // Filtrar y ordenar todas las transacciones estrictamente anteriores a la fecha seleccionada
+      const anteriores = transacciones.filter(t => t.fecha < fechaLimite);
+      let balanceAcumulado = 0;
+
+      anteriores.forEach(t => {
+        if (t.tipo === 'ingreso') balanceAcumulado += t.monto;
+        if (t.tipo === 'gasto' || t.tipo === 'prestamo') balanceAcumulado -= t.monto;
+      });
+
+      return balanceAcumulado;
+    }
+
     function cargarDatos() {
       const fechaSeleccionada = document.getElementById('fechaFiltro').value;
 
-      // 1. Renderizar Finanzas del Día
+      // 1. Balance que viene acumulado de días anteriores
+      const saldoInicial = calcularBalanceAcumulado(fechaSeleccionada);
+
+      // 2. Renderizar Finanzas del Día
       const transaccionesDelDia = transacciones.filter(t => t.fecha === fechaSeleccionada);
       const listaTransacciones = document.getElementById('listaTransacciones');
       listaTransacciones.innerHTML = '';
 
-      let ingresos = 0;
-      let gastos = 0;
+      let ingresosDelDia = 0;
+      let gastosDelDia = 0;
 
       if (transaccionesDelDia.length === 0) {
         listaTransacciones.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No hay registros para este día.</p>';
       } else {
         transaccionesDelDia.forEach(t => {
-          if (t.tipo === 'ingreso') ingresos += t.monto;
-          // Tanto Gastos como Préstamos restan dinero del día
-          if (t.tipo === 'gasto' || t.tipo === 'prestamo') gastos += t.monto;
+          if (t.tipo === 'ingreso') ingresosDelDia += t.monto;
+          if (t.tipo === 'gasto' || t.tipo === 'prestamo') gastosDelDia += t.monto;
 
           let badgeColor = 'text-emerald-500';
           let signo = '+';
           if (t.tipo === 'gasto') { badgeColor = 'text-rose-500'; signo = '-'; }
           if (t.tipo === 'prestamo') { badgeColor = 'text-amber-500'; signo = '-🤝 '; }
+          if (t.tipo === 'deuda') { badgeColor = 'text-purple-500'; signo = '💸 '; }
 
           const li = document.createElement('li');
           li.className = "flex justify-between items-center py-2 text-sm";
@@ -297,15 +346,14 @@
         });
       }
 
-      // 2. Renderizar Préstamos Pendientes de Cobro
-      const prestamosPendientes = transacciones.filter(t => t.tipo === 'prestamo' && !t.cobrado);
+      // 3. Renderizar Préstamos Pendientes por Cobrar
+      const prestamosPendientes = transacciones.filter(t => t.tipo === 'prestamo' && !t.resuelto);
       const listaPrestamos = document.getElementById('listaPrestamos');
       listaPrestamos.innerHTML = '';
-
       let totalPrestadoGlobal = 0;
 
       if (prestamosPendientes.length === 0) {
-        listaPrestamos.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">No tienes dinero pendiente por cobrar.</p>';
+        listaPrestamos.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">No tienes préstamos pendientes por cobrar.</p>';
       } else {
         prestamosPendientes.forEach(p => {
           totalPrestadoGlobal += p.monto;
@@ -325,17 +373,46 @@
         });
       }
 
-      // Totales
-      document.getElementById('totalIngresos').textContent = `$${ingresos.toFixed(2)}`;
-      document.getElementById('totalGastos').textContent = `$${gastos.toFixed(2)}`;
-      document.getElementById('totalPrestado').textContent = `$${totalPrestadoGlobal.toFixed(2)}`;
-      
-      const balance = ingresos - gastos;
-      const elBalance = document.getElementById('totalBalance');
-      elBalance.textContent = `$${balance.toFixed(2)}`;
-      elBalance.className = `text-xs font-bold ${balance >= 0 ? 'text-indigo-600' : 'text-rose-600'}`;
+      // 4. Renderizar Deudas Pendientes por Pagar
+      const deudasPendientes = transacciones.filter(t => t.tipo === 'deuda' && !t.resuelto);
+      const listaDeudas = document.getElementById('listaDeudas');
+      listaDeudas.innerHTML = '';
+      let totalDeudasGlobal = 0;
 
-      // 3. Renderizar Tareas
+      if (deudasPendientes.length === 0) {
+        listaDeudas.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">No tienes deudas pendientes por pagar.</p>';
+      } else {
+        deudasPendientes.forEach(d => {
+          totalDeudasGlobal += d.monto;
+          const li = document.createElement('li');
+          li.className = "flex justify-between items-center py-2 text-sm";
+          li.innerHTML = `
+            <div>
+              <p class="font-bold text-slate-800">${d.persona} - <span class="text-purple-600">$${d.monto.toFixed(2)}</span></p>
+              <p class="text-[11px] text-gray-500">Pagar el: <span class="font-medium text-slate-700">${d.fechaPago}</span> (${d.concepto})</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="pagarDeuda(${d.id})" class="bg-emerald-100 text-emerald-700 hover:bg-emerald-200 text-xs px-2 py-1 rounded font-semibold">✓ Pagado</button>
+              <button onclick="eliminarTransaccion(${d.id})" class="text-gray-400 hover:text-rose-500 text-xs">❌</button>
+            </div>
+          `;
+          listaDeudas.appendChild(li);
+        });
+      }
+
+      // Actualizar Totales e Indicadores
+      document.getElementById('totalIngresos').textContent = `$${ingresosDelDia.toFixed(2)}`;
+      document.getElementById('totalGastos').textContent = `$${gastosDelDia.toFixed(2)}`;
+      document.getElementById('totalPrestado').textContent = `$${totalPrestadoGlobal.toFixed(2)}`;
+      document.getElementById('totalDeudas').textContent = `$${totalDeudasGlobal.toFixed(2)}`;
+
+      // BALANCE FINAL = (Saldo de Días Anteriores + Ingresos de Hoy) - Gastos de Hoy
+      const balanceTotalAcumulado = (saldoInicial + ingresosDelDia) - gastosDelDia;
+      const elBalance = document.getElementById('totalBalance');
+      elBalance.textContent = `$${balanceTotalAcumulado.toFixed(2)}`;
+      elBalance.className = `text-xs font-bold ${balanceTotalAcumulado >= 0 ? 'text-indigo-600' : 'text-rose-600'}`;
+
+      // 5. Renderizar Tareas
       const tareasDelDia = tareas.filter(t => t.fecha === fechaSeleccionada);
       const listaTareas = document.getElementById('listaTareas');
       listaTareas.innerHTML = '';
